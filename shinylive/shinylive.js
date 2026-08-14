@@ -25861,17 +25861,7 @@ WARNING: This link could potentially be dangerous`)) {
       }, 2584: (e2, t2) => {
         var i3, s3, r5;
         Object.defineProperty(t2, "__esModule", { value: true }), t2.C1_ESCAPED = t2.C1 = t2.C0 = void 0, function(e3) {
-          e3.NUL = "\0", e3.SOH = "", e3.STX = "", e3.ETX = "", e3.EOT = "", e3.ENQ = "", e3.ACK = "", e3.BEL = "\x07", e3.BS = "\b", e3.HT = "	", e3.LF = "\n", e3.VT = "\v", e3.FF = "\f", e3.CR = "\r", e3.SO = "", e3.SI = "", e3.DLE = "", e3.DC1 = "", e3.DC2 = "", e3.DC3 = "", e3.DC4 = "", e3.NAK = "", e3.SYN = "", e3.ETB = "", e3.CAN = "", e3.EM = "", e3.SUB = "", e3.ESC = "\x1B", e3.FS = "", e3.GS = "", e3.RS = "", e3.US = "", e3.SP = " ", e3.DEL = "\x7F";
-        }(i3 || (t2.C0 = i3 = {})), function(e3) {
-          e3.PAD = "\x80", e3.HOP = "\x81", e3.BPH = "\x82", e3.NBH = "\x83", e3.IND = "\x84", e3.NEL = "\x85", e3.SSA = "\x86", e3.ESA = "\x87", e3.HTS = "\x88", e3.HTJ = "\x89", e3.VTS = "\x8A", e3.PLD = "\x8B", e3.PLU = "\x8C", e3.RI = "\x8D", e3.SS2 = "\x8E", e3.SS3 = "\x8F", e3.DCS = "\x90", e3.PU1 = "\x91", e3.PU2 = "\x92", e3.STS = "\x93", e3.CCH = "\x94", e3.MW = "\x95", e3.SPA = "\x96", e3.EPA = "\x97", e3.SOS = "\x98", e3.SGCI = "\x99", e3.SCI = "\x9A", e3.CSI = "\x9B", e3.ST = "\x9C", e3.OSC = "\x9D", e3.PM = "\x9E", e3.APC = "\x9F";
-        }(s3 || (t2.C1 = s3 = {})), function(e3) {
-          e3.ST = `${i3.ESC}\\`;
-        }(r5 || (t2.C1_ESCAPED = r5 = {}));
-      }, 7399: (e2, t2, i3) => {
-        Object.defineProperty(t2, "__esModule", { value: true }), t2.evaluateKeyboardEvent = void 0;
-        const s3 = i3(2584), r5 = { 48: ["0", ")"], 49: ["1", "!"], 50: ["2", "@"], 51: ["3", "#"], 52: ["4", "$"], 53: ["5", "%"], 54: ["6", "^"], 55: ["7", "&"], 56: ["8", "*"], 57: ["9", "("], 186: [";", ":"], 187: ["=", "+"], 188: [",", "<"], 189: ["-", "_"], 190: [".", ">"], 191: ["/", "?"], 192: ["`", "~"], 219: ["[", "{"], 220: ["\\", "|"], 221: ["]", "}"], 222: ["'", '"'] };
-        t2.evaluateKeyboardEvent = function(e3, t3, i4, n) {
-          const o = { type: 0, cancel: false, key: void 0 }, a = (e3.shiftKey ? 1 : 0) | (e3.altKey ? 2 : 0) | (e3.ctrlKey ? 4 : 0) | (e3.metaKey ? 8 : 0);
+          e3.NUL = "\0", e3.SOH = "", e3.STX = "", e3.ETX = "", e3.EOT = "", e3.ENQ = "", e3.ACK = "", e3.BEL = "\x07", e3.BS = "\b", e3.HT = "	", e3.LF = "\n", e3.VT = "\v", e3.FF = "\f", e3.CR = "\r", e3.SO = "", e3.SI = "", e3.DLE = "", e3.DC1 = "", e3.DC2 = "", e3.DC3 = "", e3.DC4 = "", e3.NAK = "", e3.SYN = "", e3.ETB = "", e3.CAN = "", e3.EM = "", e3.SUB = "       const o = { type: 0, cancel: false, key: void 0 }, a = (e3.shiftKey ? 1 : 0) | (e3.altKey ? 2 : 0) | (e3.ctrlKey ? 4 : 0) | (e3.metaKey ? 8 : 0);
           switch (e3.keyCode) {
             case 0:
               "UIKeyInputUpArrow" === e3.key ? o.key = t3 ? s3.C0.ESC + "OA" : s3.C0.ESC + "[A" : "UIKeyInputLeftArrow" === e3.key ? o.key = t3 ? s3.C0.ESC + "OD" : s3.C0.ESC + "[D" : "UIKeyInputRightArrow" === e3.key ? o.key = t3 ? s3.C0.ESC + "OC" : s3.C0.ESC + "[C" : "UIKeyInputDownArrow" === e3.key && (o.key = t3 ? s3.C0.ESC + "OB" : s3.C0.ESC + "[B");
@@ -33343,7 +33333,51 @@ webr::shim_install()
 
 .start_app <- function(appName, appDir, devMode = FALSE) {
   # Mount VFS images provided in Shinylive app assets
-  .mount_vfs_images()
+
+
+.mount_vfs_images_injected <- function(appDir = NULL) {
+  metadata_path <- file.path(appDir, "metadata.rds")
+
+  if (file.exists(metadata_path)) {
+    metadata <- readRDS(metadata_path)
+    lapply(metadata, function(data) {
+      name <- data$name
+      path <- data$path
+      available <- data$cached && length(data$assets) > 0
+      mountpoint <- glue::glue("/shinylive/webr/packages/{name}")
+
+      try({
+        # Mount the virtual filesystem image, unless we already have done so
+        if (available && !file.exists(mountpoint)) {
+          tryCatch({
+            webr::mount(mountpoint, glue::glue("{.base_url}{path}"))
+          }, error = function(cnd) {
+            # File extraction fallback for .tgz with no filesystem metadata
+            if (grepl(".tgz$", path)) {
+              .install_pkg_tgz(path, "/shinylive/webr/packages/")
+            } else {
+              stop(cnd)
+            }
+          })
+        }
+
+        # If this is a full library, add it to .libPaths()
+        if(data$type == "library") {
+          paths <- .libPaths()
+          paths <- append(paths, mountpoint , after = length(paths) - 1)
+          .libPaths(paths)
+        }
+      })
+    })
+  }
+
+  # Warm package cache with installed packages
+  lapply(rownames(installed.packages()), function(p) { .webr_pkg_cache[[p]] <<- TRUE })
+}
+
+.mount_vfs_images_injected(appDir)
+
+  
 
   # Uniquely install packages with webr
   unique_pkgs <- unique(renv::dependencies(appDir, quiet = TRUE)$Package)
@@ -35009,6 +35043,35 @@ function App({
     throw new Error("Have yet to setup this view mode");
   }
 }
+
+// Prefetch packages and assets to warm browser cache (injected by compile.r)
+const _prefetchPackages = (async () => {
+  try {
+    const appPath = window.location.pathname.replace(/\/[^\/]*$/, "");
+    const manifestUrl = appPath + "/preload-manifest.json";
+    const resp = await fetch(manifestUrl);
+    if (resp.ok) {
+      const manifest = await resp.json();
+      const siteBasePath = appPath.replace(/\/[^\/]+$/, "") + "/";
+      const webrBasePath = siteBasePath + "shinylive/webr/";
+
+      // Prefetch packages
+      const pkgPromises = (manifest.packages || []).map(pkg =>
+        fetch(webrBasePath + pkg).catch(() => {})
+      );
+
+      // Prefetch assets (paths relative to site/)
+      const assetPromises = (manifest.assets || []).map(asset =>
+        fetch(siteBasePath + asset).catch(() => {})
+      );
+
+      await Promise.all([...pkgPromises, ...assetPromises]);
+      console.log("[shinylive] Prefetched " + (manifest.packages || []).length + " packages, " + (manifest.assets || []).length + " assets");
+    }
+  } catch (e) {
+    console.warn("[shinylive] Package/asset prefetch failed:", e);
+  }
+})();
 async function runExportedApp({
   id,
   appEngine,
@@ -35029,7 +35092,8 @@ async function runExportedApp({
     console.warn(`[shinylive] Unrecognized app mode: ${appMode}`);
     appMode = "viewer";
   }
-  runApp(appRoot, appMode, { startFiles: appFiles }, appEngine);
+const urlObj={}; urlParams.forEach((v, k) => {urlObj[k] = v;}); appFiles.push({"name" : ".urlParams", "content" : JSON.stringify(urlObj) });
+runApp(appRoot, appMode, { startFiles: appFiles }, appEngine);
 }
 function runApp(domTarget, mode, opts = {}, appEngine) {
   const optsDefaults = {
